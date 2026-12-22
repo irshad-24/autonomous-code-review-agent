@@ -1,0 +1,509 @@
+{
+  "title": "MCP Review Monitor",
+  "uid": "mcp-review",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Exporter up \u00b7 1 = healthy",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"mcp-review\"}",
+          "refId": "A",
+          "legendFormat": "Exporter up \u00b7 1 = healthy",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Saved snapshots",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_snapshots",
+          "refId": "A",
+          "legendFormat": "Saved snapshots",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Snapshots with warnings",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_snapshots_with_warnings",
+          "refId": "A",
+          "legendFormat": "Snapshots with warnings",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Unreadable files",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_skipped_files",
+          "refId": "A",
+          "legendFormat": "Unreadable files",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Latest \u00b7 findings",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_latest_findings",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 findings",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Latest \u00b7 high severity",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_latest_high",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 high severity",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Latest \u00b7 model attempts",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_latest_attempts",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 model attempts",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Latest \u00b7 tokens",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false,
+          "fields": ""
+        }
+      },
+      "targets": [
+        {
+          "expr": "mcp_review_latest_tokens",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 tokens",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Latest \u00b7 median call time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "expr": "mcp_review_latest_median_call_seconds",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 median call time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Latest \u00b7 rate limits",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "expr": "mcp_review_latest_rate_limits",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 rate limits",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Latest \u00b7 failures",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "expr": "mcp_review_latest_failed",
+          "refId": "A",
+          "legendFormat": "Latest \u00b7 failures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Age of latest report",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "review-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "N/A"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "expr": "time() - mcp_review_latest_saved_timestamp_seconds",
+          "refId": "A",
+          "legendFormat": "Age of latest report",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "review-prom"
+          },
+          "instant": false,
+          "range": true
+        }
+      ]
+    }
+  ]
+}

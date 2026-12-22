@@ -1,0 +1,35 @@
+name: mcp-review-monitor
+services:
+  exporter:
+    image: python:3.13-slim
+    working_dir: /app
+    command: ["python","-B","monitoring/exporter.py"]
+    read_only: true
+    volumes:
+      - ./monitoring/exporter.py:/app/monitoring/exporter.py:ro
+      - ./metrics.py:/app/metrics.py:ro
+      - ./dashboard.py:/app/dashboard.py:ro
+      - ./reports:/app/reports:ro
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    depends_on: [exporter]
+    ports: ["127.0.0.1:9095:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+  grafana:
+    image: grafana/grafana:12.1.1
+    entrypoint: ["/bin/sh", "-c", "export GF_SECURITY_ADMIN_PASSWORD=$$(cat /proc/sys/kernel/random/uuid) && exec /run.sh"]
+    depends_on: [prometheus]
+    ports: ["127.0.0.1:3010:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./monitoring/source.yml:/etc/grafana/provisioning/datasources/source.yaml:ro
+      - ./monitoring/provider.yml:/etc/grafana/provisioning/dashboards/provider.yaml:ro
+      - ./monitoring/review.json:/var/lib/grafana/dashboards/review.json:ro
+volumes:
+  promdata:

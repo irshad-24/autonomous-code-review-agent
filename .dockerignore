@@ -1,0 +1,12 @@
+**
+!/*.py
+/test_*.py
+!/requirements.txt
+!/demo.json
+!/calculator.json
+!/clean.json
+!/dashboard.html
+!/monitoring/
+monitoring/**
+!monitoring/exporter.py
+!monitoring/review.json

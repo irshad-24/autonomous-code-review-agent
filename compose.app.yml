@@ -1,0 +1,43 @@
+services:
+  worker:
+    build: .
+    image: mcp-review-local:batch11
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      APP_BIND: 0.0.0.0
+      REVIEW_REPO: ${REVIEW_REPO:-irshad-24/mcp-review-sandbox}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+      REVIEW_MODEL: ${REVIEW_MODEL:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    volumes:
+      - ./reports:/app/reports
+    ports: ["127.0.0.1:8765:8765"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health',timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 8
+      start_period: 30s
+  dashboard:
+    image: python:3.13-slim
+    command: ["python","-B","container_app.py","dashboard"]
+    working_dir: /app
+    read_only: true
+    environment:
+      APP_BIND: 0.0.0.0
+    volumes:
+      - ./container_app.py:/app/container_app.py:ro
+      - ./dashboard.py:/app/dashboard.py:ro
+      - ./dashboard.html:/app/dashboard.html:ro
+      - ./metrics.py:/app/metrics.py:ro
+      - ./reports:/app/reports:ro
+    ports: ["127.0.0.1:8787:8787"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/',timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 6

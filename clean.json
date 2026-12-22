@@ -1,0 +1,11 @@
+{
+  "sha": "clean",
+  "total": 1,
+  "files": [
+    {
+      "filename": "calculator.py",
+      "additions": 8,
+      "patch": "@@ -0,0 +1,8 @@\n+def calculate_average(numbers):\n+    return sum(numbers) / len(numbers) if numbers else None\n+\n+def calculate_discount(price, discount):\n+    return price - discount\n+\n+def is_even(number):\n+    return number % 2 == 0"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172942;font:15px/1.5 system-ui}header{background:#10283c;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}header b{letter-spacing:.06em}header span{color:#90ecd4;font-size:13px}main{max-width:1480px;margin:auto;padding:30px 5%}h1{font-size:32px;letter-spacing:-1px;margin:0}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0 16px;color:#53647a}article,aside{background:white;border:1px solid #dae2ec;border-radius:14px;padding:20px;min-width:0}section{display:grid;grid-template-columns:36% 1fr;gap:18px;margin-top:18px}input,select,button{font:inherit;border:1px solid #ced8e2;padding:10px;border-radius:8px;background:white;color:inherit}input{min-width:0;flex:1}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}button{cursor:pointer;text-align:left;display:block;width:100%;margin:4px 0;overflow-wrap:anywhere}button:hover,button.active{background:#e5f7f2;border-color:#138379}small{display:block;color:#52667d}#list{max-height:670px;overflow:auto}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.cards div{background:#f2f6fa;padding:12px;border-radius:10px}.cards b{display:block;font-size:22px}.item{padding:13px 0;border-top:1px solid #e0e8ee;overflow-wrap:anywhere}code{display:block;padding:10px;background:#10283c;color:#acf3df;border-radius:6px;white-space:pre-wrap}strong{color:#007064}.warn{color:#ac420d}.bar{height:7px;background:#e4ebf2;border-radius:8px;margin:6px 0 14px}.bar div{background:#128778;height:100%;border-radius:8px}#details{overflow-wrap:anywhere}#models{margin-top:24px}summary{cursor:pointer;font-weight:600}#skip{color:#ac420d}
+@media(max-width:850px){section{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}#list{max-height:230px}main{padding:18px 4%}header{gap:12px}}
+</style>
+<header><b>◈ &nbsp; MCP REVIEW</b><span id="status">Connecting…</span></header>
+<main><h1>Review monitor</h1><p>Local report snapshots · Refreshes every 5 seconds</p>
+<div id="skip"></div>
+<section><aside><h2 id="count">Reports</h2><nav><input id="search" aria-label="Search reports" placeholder="Search PR, model or file"><select id="filter" aria-label="Filter"><option>All</option><option>Findings</option><option>Warnings</option><option>High</option><option>429s</option></select></nav><div id="list"></div></aside>
+<article id="details"></article></section>
+<article id="models"></article></main>
+<script>
+const by=id=>document.getElementById(id);
+function add(parent,tag,text,cls=''){let el=document.createElement(tag);el.textContent=text??'';el.className=cls;parent.append(el);return el}
+let data={rows:[],models:[]},selected='',previous='';
+function draw(){
+ const q=by('search').value.toLowerCase(),f=by('filter').value;
+ const rows=data.rows.filter(r=>[r.name,r.pr,r.model,...r.findings.map(i=>i.file)].join(' ').toLowerCase().includes(q)&&(f==='All'||r.stats[f]>0));
+ by('count').textContent='Reports · '+rows.length+' of '+data.rows.length;
+ const current=rows.find(r=>r.name===selected)||rows[0],list=by('list'),d=by('details');
+ const scroll=list.scrollTop;list.replaceChildren();d.replaceChildren();
+ for(const r of rows){let b=add(list,'button',r.name,current===r?'active':'');add(b,'small',r.findings.length+' findings · '+r.stats.Warnings+' warnings');b.onclick=()=>{selected=r.name;draw()}}
+ list.scrollTop=scroll;
+ if(!current){add(d,'h2','No matching reports');return}
+ const r=current,s=r.stats;add(d,'h2',r.pr||r.name);add(d,'small',(r.model||'No model recorded')+' · '+String(r.sha||'').slice(0,10)+' · File saved '+new Date(r.modified*1000).toLocaleString());
+ const cards=add(d,'div','','cards');
+ for(const k of ['Findings','High','Tokens logged','Median call s']){let c=add(cards,'div');add(c,'small',k);add(c,'b',s[k]??'—')}
+ for(const w of r.warnings)add(d,'p',w,'warn');
+ add(d,'h2',r.findings.length?'Findings':'No findings recorded');
+ for(const i of r.findings){let x=add(d,'div','','item');add(x,'strong',i.file+' · line '+i.line);add(x,'small',[i.severity,i.role||i.source].filter(Boolean).join(' · '));add(x,'p',i.message);if(i.evidence)add(x,'code',i.evidence)}
+ let a=add(d,'details','','item');add(a,'summary',r.calls.length+' logged calls · '+s.Failed+' failed · '+s['429s']+' rate limited');
+ for(const c of r.calls){let row=add(a,'div',[c.role||'Review',c.status,c.error,c.seconds==null?'':c.seconds+' s'].filter(Boolean).join(' · '),'item');add(row,'small',(c.model||r.model||'')+' · input '+(c.input_tokens??'—')+' / output '+(c.output_tokens??'—'))}
+}
+function benchmark(){
+ const box=by('models');box.replaceChildren();add(box,'h2','Model comparison');
+ add(box,'p',data.models.length?'Expected-line matches on scored examples only. Replayed reports may share calls.':'No benchmark.json found.');
+ for(const m of data.models){add(box,'b',m.Model+' · F1 '+(m['F1 %']??'—')+'%');add(box,'small',m.Scored+' scored · Precision '+m['Precision %']+'% · Recall '+m['Recall %']+'% · '+m.Seconds+' s');let bar=add(box,'div','','bar');add(bar,'div').style.width=Math.min(100,Number(m['F1 %']))+'%'}
+}
+async function load(){
+ try{const res=await fetch('/api/snapshot');if(!res.ok)throw Error();const raw=await res.text();if(raw!==previous){data=JSON.parse(raw);draw();benchmark();by('skip').textContent=data.skipped.length?'Skipped: '+data.skipped.join(', '):'';previous=raw}by('status').textContent='● Updated '+new Date().toLocaleTimeString()}
+ catch{by('status').textContent='Disconnected · retrying'}
+ setTimeout(load,5000)
+}
+by('search').oninput=draw;by('filter').onchange=draw;load();
+</script></html>

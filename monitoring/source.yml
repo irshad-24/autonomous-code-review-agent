@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Review Prometheus
+    uid: review-prom
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
