@@ -1,67 +1,142 @@
 # Autonomous GitHub Code Review Agent
 
-A Python assistant for reviewing pull requests. It checks changed lines, looks up imported functions, and prepares inline comments for a human reviewer to select. A signed GitHub webhook can start a review automatically. Publication happens in a separate, interactive command.
+[![Review pipeline](https://github.com/irshad-24/autonomous-code-review-agent/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/irshad-24/autonomous-code-review-agent/actions/workflows/tests.yml)
+[**v1.0.0**](https://github.com/irshad-24/autonomous-code-review-agent/tree/v1.0.0) · Python 3.13 · MCP · LangGraph · Docker Compose
 
-[Sandbox review](https://github.com/irshad-24/mcp-review-sandbox/pull/1#pullrequestreview-6462091711) · [Architecture](docs/ARCHITECTURE.md) · [Evaluation](docs/EVALUATION.md) · [Demo guide](docs/DEMO.md)
+A Python pull request reviewer that follows imports across files, checks proposed findings against changed lines, and lets a human choose which comments appear on GitHub.
 
-## A bug that spans two files
+**[See three published inline comments](https://github.com/irshad-24/mcp-review-sandbox/pull/1/files)** · [Read the review](https://github.com/irshad-24/mcp-review-sandbox/pull/1#pullrequestreview-6462091711) · [Architecture](docs/ARCHITECTURE.md) · [Demo guide](docs/DEMO.md)
 
-A checkout change passes `quote_total(200, 20)`. The pricing helper accepts a fraction between 0 and 1. The context service resolves the import and retrieves the definition at the PR commit. A contract reviewer can then suggest `0.20` and cite the call in the diff. Compare the bundled examples with and without that correction.
+## A bug hidden in another file
 
-## Run locally
+A developer changes one line in `checkout.py`. The call is valid Python, but the second argument has the wrong unit.
 
-From the repository root in PowerShell with Python 3.13 installed, run the following commands.
+```diff
+- return quote_total(200, 20)
++ return quote_total(200, 0.20)
+```
 
-    py -3.13 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt
-    python -m unittest discover -s tests
-    python unified_hook.py --smoke
-    python unified.py calculator
-    python unified.py rag-demo
+How does the reviewer know? It resolves the import and retrieves the definition of `quote_total` from `pricing.py` at the same commit. The helper expects a discount between 0 and 1. The contract reviewer can now explain why passing 20 raises an exception and point to the changed call on line 4.
 
-These commands need no API credentials. Inspect the retrieved definition in `reports/unified-rag-demo.json`. Without a model, the CLI runs static checks and retrieval only.
+The bundled `rag-demo` and `rag-clean` examples let you compare both versions.
 
-For local inference with Ollama already running, use the installed model tag.
+## Try it without an API key
 
-    python unified.py rag-demo --model qwen2.5-coder:3b
+From PowerShell with Git and Python 3.13 installed, run these commands.
 
-For Groq, copy `.env.example` to `.env` only if the latter is absent. Set GROQ_API_KEY locally. Cloud inference sends added code and selected definitions to the provider. Use only authorized code.
+```powershell
+git clone https://github.com/irshad-24/autonomous-code-review-agent.git
+cd autonomous-code-review-agent
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python unified_hook.py --smoke
+python unified.py rag-demo
+```
 
-    python unified.py rag-demo --model groq:openai/gpt-oss-20b
-    python unified.py rag-clean --model groq:openai/gpt-oss-20b
-    python inline_review.py reports/unified-rag-demo-ai.json
+The smoke test sends a signed local event through the queue and four MCP servers. It deliberately tests an invalid signature and a duplicate delivery. Look for the final `PASS` line.
 
-## Run in Docker
+Open `reports/unified-rag-demo.json` to inspect the retrieved helper. Without a model, the CLI runs static analysis and retrieval only. An empty findings list is expected for this example.
 
-Start Docker Desktop with Linux containers. Stop any manually started processes using ports 8765 and 8787. Use the same two Compose files for all stack operations.
+### Add model inference
 
-    docker compose -f compose.monitor.yml -f compose.app.yml up -d --build --wait
-    python check_stack.py
+**Local with Ollama** — Start Ollama, then run the following.
 
-| Service | Local address |
+```powershell
+ollama pull qwen2.5-coder:3b
+python unified.py rag-demo --model qwen2.5-coder:3b
+```
+
+**Cloud with Groq** — Set `GROQ_API_KEY` in a local `.env` file using [the example](.env.example) as a template. Only use code you are authorized to send to the provider. The model receives added lines and selected helper definitions.
+
+```powershell
+python unified.py rag-demo --model groq:openai/gpt-oss-20b
+python unified.py rag-clean --model groq:openai/gpt-oss-20b
+python inline_review.py reports/unified-rag-demo-ai.json
+```
+
+The last command previews comments locally. Only real PR reports are eligible for publication. The publisher checks the repository, current commit and changed lines, then asks for explicit confirmation. See [human approval and GitHub permissions](docs/INLINE.md).
+
+## How a review works
+
+```mermaid
+flowchart TD
+    A[Signed GitHub webhook] --> B[Validate and queue]
+    B --> C[Unified review host]
+    D[CLI] --> C
+    C --> E[Fetch PR and check commit]
+    E --> F[Static Python checks]
+    E --> G[Resolve imported helpers]
+    E --> H[Four LangGraph reviewers]
+    G --> I[Contract review when context exists]
+    I --> J[Verify AI findings]
+    H --> J
+    F --> K[Consolidate report]
+    J --> K
+    K --> L[Dashboard and metrics]
+    K --> M[Human selects comments]
+    M --> N[GitHub inline review]
+```
+
+The host starts four **Model Context Protocol (MCP)** servers over stdio. It discovers each server's tools and checks them against an allowlist before routing calls.
+
+| MCP server | Tools | Responsibility |
+| --- | --- | --- |
+| GitHub | `get_pull_request`, `read_python` | Retrieve changed files and source at the PR commit |
+| Python | `review_python`, `check_extrema` | Map added lines and run AST-based checks |
+| Context | `resolve_calls`, `definition` | Follow direct imports and retrieve helper definitions |
+| Report | `consolidate` | Group duplicate findings while retaining supporting evidence |
+
+LangGraph runs logic, quality, performance and defensive reviewers with up to two active at once. A verifier evaluates AI candidates against the code. Static checks remain independent. If verification fails, the report retains candidates in the audit trail for inspection.
+
+## Evaluation
+
+**71 automated tests** passed for v1.0.0. [GitHub Actions](https://github.com/irshad-24/autonomous-code-review-agent/actions) runs the test suite and validates the Compose configuration.
+
+```powershell
+python -m unittest discover -s tests
+```
+
+The following results come from one single-reviewer benchmark with five intentionally buggy functions and five corrected controls.
+
+| Model | Expected lines flagged | Clean controls | F1 | Total time |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-Coder 3B via Ollama | 3/5 | 5/5 | 75% | 27.55 s |
+| GPT-OSS 20B via Groq | 5/5 | 5/5 | 100% | 13.07 s |
+
+A hit means the reviewer flagged the expected line. The score does not measure explanation quality. An earlier Groq run flagged one clean control. [Evaluation notes](docs/EVALUATION.md) cover the benchmark limitations and the separate live webhook run.
+
+## Run the five-service stack
+
+Start Docker Desktop in Linux container mode. Free ports 8765 and 8787 if you previously ran the worker or dashboard manually.
+
+```powershell
+docker compose -f compose.monitor.yml -f compose.app.yml up -d --build --wait
+python check_stack.py
+```
+
+| Service | Local access |
 | --- | --- |
-| Review dashboard | http://127.0.0.1:8787 |
-| Worker health | http://127.0.0.1:8765/health |
-| Grafana | http://127.0.0.1:3010/d/mcp-review/mcp-review-monitor |
-| Prometheus | http://127.0.0.1:9095/targets |
-| Report exporter | Internal Docker network only |
+| Review worker | [Health and configuration](http://127.0.0.1:8765/health) |
+| Interactive dashboard | [Review findings and model calls](http://127.0.0.1:8787) |
+| Prometheus | [Scrape targets](http://127.0.0.1:9095/targets) |
+| Grafana | [12-panel dashboard](http://127.0.0.1:3010/d/mcp-review/mcp-review-monitor) |
+| Metrics exporter | Internal Docker network only |
 
-For live use, set REVIEW_REPO to the exact owner/repository and set WEBHOOK_SECRET to at least 32 random characters matching the GitHub webhook. Set REVIEW_MODEL explicitly for AI review. Recreate the worker after configuration changes. Use a trusted sandbox, configure pull request events with JSON payloads and expose only the worker route through an appropriate HTTPS endpoint ending in `/github`. A 202 response means queued. Check `reports/unified-hooks` for completion.
+### Connect a sandbox repository
 
-See [Docker setup](docs/DOCKER.md), [monitoring](docs/MONITORING.md) and [inline approval](docs/INLINE.md). Keep secrets, reports and write credentials out of version control. Review messages manually before posting.
+1. Set `REVIEW_REPO` to the exact `owner/repository` and configure a random `WEBHOOK_SECRET` of at least 32 characters. Set `REVIEW_MODEL` for AI inference. Restart the worker after changing its environment.
+2. Configure GitHub to send **Pull requests** events as JSON to an HTTPS endpoint ending in `/github`. Use the same secret and keep TLS verification enabled. Keep monitoring endpoints private.
+3. Open, update or reopen a pull request. HTTP 202 means the worker queued the event. Check `reports/unified-hooks/` for the completed report and review its warnings.
+4. Preview selected findings locally. Only the separate interactive publisher uses a write token. It submits a comment review and leaves merge decisions to the developer.
 
-## Implementation map
+## Scope and limitations
 
-| Task | Entry point |
-| --- | --- |
-| Unified CLI and webhook | unified.py, unified_hook.py |
-| MCP process discovery and routing | rag_router.py, rag_services.py |
-| Static checks and context | server.py, review_services.py, context_tools.py |
-| Model orchestration | team.py, rag_review.py, grounding.py, groq_review.py |
-| Read-only monitoring | dashboard.py, metrics.py, monitoring/ |
-| Human approval | inline_review.py |
-| Component experiments | agent.py, multi_agent.py, compare.py, benchmark.py |
-| Automated checks | tests/, .github/workflows/tests.yml |
+- The service parses submitted Python without executing it. Retrieval follows one level of direct imports. Dynamic dispatch, shadowed names and complex package layouts can defeat resolution.
+- The unified workflow reviews up to five eligible Python files from the first 100 PR files. Context lookups are bounded. Check the report for skipped work.
+- The development queue is in memory. Restarting the worker can drop pending jobs.
+- A source quote can establish a location while the explanation is still wrong. Review generated text before publication. Keep credentials and generated reports private.
 
-This is a development deployment. Review results can be wrong. The queue is in memory, and the sample code checks have limited coverage. The service does not execute submitted source or merge pull requests.
+## Documentation
+
+[Architecture and limits](docs/ARCHITECTURE.md) · [Docker setup](docs/DOCKER.md) · [Monitoring](docs/MONITORING.md) · [Inline reviews](docs/INLINE.md) · [Evaluation](docs/EVALUATION.md) · [Demo walkthrough](docs/DEMO.md)
